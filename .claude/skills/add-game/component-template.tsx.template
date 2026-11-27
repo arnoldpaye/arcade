@@ -1,0 +1,160 @@
+// Plantilla para components/games/__PASCAL__Game.tsx
+// Reemplazar __PASCAL__ y rellenar init/update/draw. Borrar lo que el juego no use
+// (vidas, nivel). Extensión .template para que tsc/eslint no lo incluyan.
+'use client';
+
+import { useEffect, useRef } from 'react';
+
+interface __PASCAL__GameProps {
+  paused: boolean;
+  onScoreChange: (score: number) => void;
+  onGameOver: (finalScore: number) => void;
+  onLivesChange?: (lives: number) => void;
+  onLevelChange?: (level: number) => void;
+}
+
+const W = 800;
+const H = 600;
+
+export default function __PASCAL__Game({
+  paused,
+  onScoreChange,
+  onGameOver,
+  onLivesChange,
+  onLevelChange,
+}: __PASCAL__GameProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Refs so the game loop always reads the latest prop values without re-running the effect
+  const pausedRef = useRef(paused);
+  const cbScore = useRef(onScoreChange);
+  const cbOver = useRef(onGameOver);
+  const cbLives = useRef(onLivesChange);
+  const cbLevel = useRef(onLevelChange);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
+  useEffect(() => {
+    cbScore.current = onScoreChange;
+  }, [onScoreChange]);
+  useEffect(() => {
+    cbOver.current = onGameOver;
+  }, [onGameOver]);
+  useEffect(() => {
+    cbLives.current = onLivesChange;
+  }, [onLivesChange]);
+  useEffect(() => {
+    cbLevel.current = onLevelChange;
+  }, [onLevelChange]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    const ctx = canvas.getContext('2d')!;
+
+    // ── Input ────────────────────────────────────────────────────────────────
+    const keys: Record<string, boolean> = {};
+    function onKeyDown(e: KeyboardEvent) {
+      keys[e.code] = true;
+      if (
+        ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(
+          e.code,
+        )
+      )
+        e.preventDefault();
+    }
+    function onKeyUp(e: KeyboardEvent) {
+      keys[e.code] = false;
+    }
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+
+    // ── State ────────────────────────────────────────────────────────────────
+    let state: 'playing' | 'gameover' = 'playing';
+    let score = 0;
+    let lives = 3;
+    let level = 1;
+
+    let prevScore = -1;
+    let prevLives = -1;
+    let prevLevel = -1;
+    let gameOverFired = false;
+
+    function initGame() {
+      state = 'playing';
+      score = 0;
+      lives = 3;
+      level = 1;
+      // TODO: crear entidades
+    }
+
+    function update(dt: number) {
+      if (state !== 'playing') return;
+      // TODO: lógica del juego usando dt (segundos) y keys
+      // Al perder: state = 'gameover';
+      void dt;
+    }
+
+    function draw() {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+      // TODO: entidades + HUD canvas opcional. Sin overlay de GAME OVER.
+    }
+
+    // ── Loop ─────────────────────────────────────────────────────────────────
+    let rafId = 0;
+    let lastTime: number | null = null;
+
+    function loop(ts: number) {
+      const dt = lastTime === null ? 0 : Math.min((ts - lastTime) / 1000, 0.05);
+      lastTime = ts;
+
+      if (!pausedRef.current) update(dt);
+      draw();
+
+      // Notify React of state changes
+      if (score !== prevScore) {
+        cbScore.current(score);
+        prevScore = score;
+      }
+      if (lives !== prevLives) {
+        cbLives.current?.(lives);
+        prevLives = lives;
+      }
+      if (level !== prevLevel) {
+        cbLevel.current?.(level);
+        prevLevel = level;
+      }
+      if (state === 'gameover' && !gameOverFired) {
+        gameOverFired = true;
+        cbOver.current(score);
+      }
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    initGame();
+    rafId = requestAnimationFrame(loop);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      // TODO: pausar Audio, limpiar timers si los hay
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={W}
+      height={H}
+      style={{
+        display: 'block',
+        width: '100%',
+        height: '100%',
+        objectFit: 'contain',
+      }}
+    />
+  );
+}

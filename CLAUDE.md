@@ -46,6 +46,10 @@ Usa siempre /frontend-design para diseñar la interfaz de usuario.
 - `/spec` and `/spec-impl` — from `Klerith/fernando-skills` (`npx skills@latest add Klerith/fernando-skills`). Source lives in `.agents/skills/`; `.claude/skills/spec` and `.claude/skills/spec-impl` point to it. Versions pinned in `skills-lock.json`.
 - `/add-game <game-id> [reference-folder]` — project skill (`.claude/skills/add-game/`). Creates or ports a canvas game end to end: spec, `components/games/<Pascal>Game.tsx`, `app/games/<id>/play/page.tsx`, row in `games`, score saving into `scores`. Uses `component-template.tsx.template`, `play-page-template.tsx.template` and `porting-guide.md`. Use it for any new game instead of building by hand.
 
+## Agents
+
+- `game-planner` — project subagent (`.claude/agents/game-planner.md`). Plans and decides which new game fits Arcade Vault: balances the catalog (categories, colors, mechanics), scores 3–5 candidates and recommends one, ending with a ready `/add-game <id>` command. Read-only on code; its only write target is `references/game-suggestions-todo.md`, its persistent memory of past suggestions, states (`sugerido|aceptado|rechazado|implementado`) and user preferences. Use it before `/add-game` when choosing the next game.
+
 ## Tooling
 
 - **Hook** (`.claude/settings.json`): after every `Write|Edit|MultiEdit`, `.claude/hooks/format-and-lint.sh` runs Prettier (ts/tsx/js/json/css/md) and `eslint --fix` (ts/tsx/js) on the edited file.

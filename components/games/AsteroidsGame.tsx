@@ -1,9 +1,12 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import type { SkinId } from '@/lib/skins';
+import { ASTEROIDS_SKINS } from './asteroids/skins';
 
 interface AsteroidsGameProps {
   paused: boolean;
+  skin: SkinId;
   onScoreChange: (score: number) => void;
   onLivesChange: (lives: number) => void;
   onLevelChange: (level: number) => void;
@@ -12,6 +15,7 @@ interface AsteroidsGameProps {
 
 export default function AsteroidsGame({
   paused,
+  skin,
   onScoreChange,
   onLivesChange,
   onLevelChange,
@@ -21,6 +25,7 @@ export default function AsteroidsGame({
 
   // Refs so the game loop always reads the latest prop values without re-running the effect
   const pausedRef = useRef(paused);
+  const skinRef = useRef(skin);
   const cbScore = useRef(onScoreChange);
   const cbLives = useRef(onLivesChange);
   const cbLevel = useRef(onLevelChange);
@@ -29,6 +34,9 @@ export default function AsteroidsGame({
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
+  useEffect(() => {
+    skinRef.current = skin;
+  }, [skin]);
   useEffect(() => {
     cbScore.current = onScoreChange;
   }, [onScoreChange]);
@@ -83,6 +91,8 @@ export default function AsteroidsGame({
       min + Math.random() * (max - min);
     const randInt = (min: number, max: number) =>
       Math.floor(rand(min, max + 1));
+    // Active skin palette, read each frame so switching skins never restarts the game
+    const palette = () => ASTEROIDS_SKINS[skinRef.current];
 
     // ── Bullet ───────────────────────────────────────────────────────────────
     class Bullet {
@@ -110,10 +120,26 @@ export default function AsteroidsGame({
         if (this.ttl <= 0) this.dead = true;
       }
       draw() {
-        ctx.fillStyle = '#fff';
-        ctx.beginPath();
-        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-        ctx.fill();
+        const p = palette();
+        ctx.fillStyle = p.bullet;
+        if (p.glow > 0) {
+          ctx.shadowColor = p.bullet;
+          ctx.shadowBlur = p.glow;
+        }
+        if (p.bulletShape === 'square') {
+          const s = this.radius * 2;
+          ctx.fillRect(
+            Math.round(this.x - this.radius),
+            Math.round(this.y - this.radius),
+            s,
+            s,
+          );
+        } else {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
       }
     }
 
@@ -169,15 +195,26 @@ export default function AsteroidsGame({
         ctx.save();
         ctx.translate(this.x, this.y);
         ctx.rotate(this.rot);
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 1.5;
-        ctx.lineJoin = 'round';
+        const p = palette();
+        ctx.strokeStyle = p.asteroid;
+        ctx.lineWidth = p.lineWidth;
+        ctx.lineJoin = p.lineJoin;
+        ctx.setLineDash(p.asteroidDash);
         ctx.beginPath();
         ctx.moveTo(this.verts[0][0], this.verts[0][1]);
         for (let i = 1; i < this.verts.length; i++)
           ctx.lineTo(this.verts[i][0], this.verts[i][1]);
         ctx.closePath();
+        if (p.asteroidFill) {
+          ctx.fillStyle = p.asteroidFill;
+          ctx.fill();
+        }
+        if (p.glow > 0) {
+          ctx.shadowColor = p.asteroid;
+          ctx.shadowBlur = p.glow;
+        }
         ctx.stroke();
+        ctx.shadowBlur = 0;
         ctx.restore();
       }
     }
@@ -243,24 +280,35 @@ export default function AsteroidsGame({
         ctx.save();
         ctx.translate(this.x, this.y);
         ctx.rotate(this.angle);
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 1.5;
-        ctx.lineJoin = 'round';
+        const p = palette();
+        ctx.strokeStyle = p.ship;
+        ctx.lineWidth = p.lineWidth;
+        ctx.lineJoin = p.lineJoin;
         ctx.beginPath();
         ctx.moveTo(20, 0);
         ctx.lineTo(-12, -9);
         ctx.lineTo(-7, 0);
         ctx.lineTo(-12, 9);
         ctx.closePath();
+        if (p.shipFill) {
+          ctx.fillStyle = p.shipFill;
+          ctx.fill();
+        }
+        if (p.glow > 0) {
+          ctx.shadowColor = p.ship;
+          ctx.shadowBlur = p.glow;
+        }
         ctx.stroke();
         if (this.thrusting && Math.random() > 0.35) {
           ctx.beginPath();
           ctx.moveTo(-8, -4);
           ctx.lineTo(-8 - rand(6, 14), 0);
           ctx.lineTo(-8, 4);
-          ctx.strokeStyle = 'rgba(255, 130, 0, 0.85)';
+          ctx.strokeStyle = p.thrust;
+          if (p.glow > 0) ctx.shadowColor = p.thrust;
           ctx.stroke();
         }
+        ctx.shadowBlur = 0;
         ctx.restore();
       }
     }
@@ -292,13 +340,15 @@ export default function AsteroidsGame({
         if (this.ttl <= 0) this.dead = true;
       }
       draw() {
-        const alpha = this.ttl / this.life;
-        ctx.strokeStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
+        const alpha = Number((this.ttl / this.life).toFixed(2));
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.strokeStyle = palette().particle;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(this.x, this.y);
         ctx.lineTo(this.x - this.vx * 0.05, this.y - this.vy * 0.05);
         ctx.stroke();
+        ctx.globalAlpha = 1;
       }
     }
 
@@ -431,9 +481,10 @@ export default function AsteroidsGame({
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(-Math.PI / 2);
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.2;
-      ctx.lineJoin = 'round';
+      const p = palette();
+      ctx.strokeStyle = p.lifeIcon;
+      ctx.lineWidth = p.lineWidth * 0.8;
+      ctx.lineJoin = p.lineJoin;
       ctx.beginPath();
       ctx.moveTo(9, 0);
       ctx.lineTo(-6, -5);
@@ -444,8 +495,25 @@ export default function AsteroidsGame({
       ctx.restore();
     }
 
+    function drawGrid() {
+      const p = palette();
+      if (p.gridStep <= 0) return;
+      ctx.strokeStyle = p.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = p.gridStep; x < W; x += p.gridStep) {
+        ctx.moveTo(x + 0.5, 0);
+        ctx.lineTo(x + 0.5, H);
+      }
+      for (let y = p.gridStep; y < H; y += p.gridStep) {
+        ctx.moveTo(0, y + 0.5);
+        ctx.lineTo(W, y + 0.5);
+      }
+      ctx.stroke();
+    }
+
     function drawHUD() {
-      ctx.fillStyle = '#fff';
+      ctx.fillStyle = palette().hudText;
       ctx.font = '15px monospace';
       ctx.textAlign = 'left';
       ctx.fillText(`SCORE  ${score}`, 14, 26);
@@ -455,8 +523,14 @@ export default function AsteroidsGame({
     }
 
     function draw() {
-      ctx.fillStyle = '#000';
+      const p = palette();
+      ctx.imageSmoothingEnabled = !p.pixelated;
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+      ctx.setLineDash([]);
+      ctx.fillStyle = p.bg;
       ctx.fillRect(0, 0, W, H);
+      drawGrid();
       particles.forEach((p) => p.draw());
       asteroids.forEach((a) => a.draw());
       bullets.forEach((b) => b.draw());

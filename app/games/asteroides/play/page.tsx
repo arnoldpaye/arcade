@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { useState, useCallback, useEffect } from 'react';
 import { useUser } from '@/app/context/UserContext';
 import { createClient } from '@/lib/supabase/client';
+import { useGameSkin } from '@/lib/skins';
+import SkinSelector from '@/components/SkinSelector';
+
+const GAME_ID = 'asteroides';
 
 const AsteroidsGame = dynamic(
   () => import('@/components/games/AsteroidsGame'),
@@ -22,6 +26,7 @@ export default function AsteroidsPlay() {
   const [name, setName] = useState(user ?? 'INVITADO');
   const [saved, setSaved] = useState(false);
   const [gameKey, setGameKey] = useState(0);
+  const [skin, setSkin] = useGameSkin(GAME_ID);
 
   const handleScoreChange = useCallback((s: number) => setScore(s), []);
   const handleLivesChange = useCallback((l: number) => setLives(l), []);
@@ -75,13 +80,14 @@ export default function AsteroidsPlay() {
           </div>
         </div>
         <div className="hud-actions">
+          <SkinSelector value={skin} onChange={setSkin} />
           <button className="btn yellow" onClick={() => setPaused((p) => !p)}>
             {paused ? 'REANUDAR' : 'PAUSA'}
           </button>
           <button className="btn magenta" onClick={() => setOver(true)}>
             FIN
           </button>
-          <Link href="/games/asteroids" className="btn ghost">
+          <Link href={`/games/${GAME_ID}`} className="btn ghost">
             SALIR
           </Link>
         </div>
@@ -92,6 +98,7 @@ export default function AsteroidsPlay() {
           <AsteroidsGame
             key={gameKey}
             paused={paused}
+            skin={skin}
             onScoreChange={handleScoreChange}
             onLivesChange={handleLivesChange}
             onLevelChange={handleLevelChange}
@@ -150,7 +157,7 @@ export default function AsteroidsPlay() {
                     localStorage.setItem('av_player_name', name);
                     const supabase = createClient();
                     await supabase.from('scores').insert({
-                      game_id: 'asteroids',
+                      game_id: GAME_ID,
                       player_name: name,
                       score,
                       user_id: null,

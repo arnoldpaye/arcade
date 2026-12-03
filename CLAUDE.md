@@ -70,7 +70,7 @@ Uses Next.js **App Router** exclusively — no `pages/` directory. Server Compon
 - `app/games/page.tsx` — game library, reads `games` from Supabase (`GamesGrid.tsx` client grid)
 - `app/games/[id]/page.tsx` — game detail + top scores from Supabase
 - `app/games/[id]/play/page.tsx` — generic placeholder player; **do not modify**
-- `app/games/<id>/play/page.tsx` — static play-page per real game (asteroids, tetris, arkanoid, snake); takes priority over the generic `[id]/play`
+- `app/games/<id>/play/page.tsx` — static play-page per real game (asteroides, tetris, arkanoid, snake); takes priority over the generic `[id]/play`
 - `app/hall-of-fame/page.tsx` — server fetch of games + first leaderboard; `HallOfFameClient.tsx` switches tabs and queries `scores` from the browser
 
 ### Shared code

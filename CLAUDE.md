@@ -49,6 +49,7 @@ Usa siempre /frontend-design para diseñar la interfaz de usuario.
 ## Agents
 
 - `game-planner` — project subagent (`.claude/agents/game-planner.md`). Plans and decides which new game fits Arcade Vault: balances the catalog (categories, colors, mechanics), scores 3–5 candidates and recommends one, ending with a ready `/add-game <id>` command. Read-only on code; its only write target is `references/game-suggestions-todo.md`, its persistent memory of past suggestions, states (`sugerido|aceptado|rechazado|implementado`) and user preferences. Use it before `/add-game` when choosing the next game.
+- `game-jam` — project subagent (`.claude/agents/game-jam.md`). Receives a theme, evaluates 3 ideas internally and designs **one** game for it. Writes only `specs/game-jam/<game-id>/game-design.md` (GDD) and `specs/game-jam/<game-id>/spec.md` (same format as `specs/07`–`09`, status `Borrador`, no number). Reads `references/game-suggestions-todo.md` but never writes it. After review, move the spec to `specs/NN-<id>-game.md` and run `/add-game <id>`.
 
 ## Tooling
 

@@ -50,6 +50,7 @@ Usa siempre /frontend-design para diseñar la interfaz de usuario.
 
 - `game-planner` — project subagent (`.claude/agents/game-planner.md`). Plans and decides which new game fits Arcade Vault: balances the catalog (categories, colors, mechanics), scores 3–5 candidates and recommends one, ending with a ready `/add-game <id>` command. Read-only on code; its only write target is `references/game-suggestions-todo.md`, its persistent memory of past suggestions, states (`sugerido|aceptado|rechazado|implementado`) and user preferences. Use it before `/add-game` when choosing the next game.
 - `game-jam` — project subagent (`.claude/agents/game-jam.md`). Receives a theme, evaluates 3 ideas internally and designs **one** game for it. Writes only `specs/game-jam/<game-id>/game-design.md` (GDD) and `specs/game-jam/<game-id>/spec.md` (same format as `specs/07`–`09`, status `Borrador`, no number). Reads `references/game-suggestions-todo.md` but never writes it. After review, move the spec to `specs/NN-<id>-game.md` and run `/add-game <id>`.
+- `skin-designer` — project subagent (`.claude/agents/skin-designer.md`). Audits and implements the 3 required skins per game — `classic` (default), `neon`, `retro` — and checks each one meets dark-mode contrast rules (WCAG: text ≥ 4.5:1, entities ≥ 3:1). Owns the shared contract `lib/skins.ts` (`SkinId`, `useGameSkin`, `localStorage` key `av_skin_<gameId>`) and `components/SkinSelector.tsx`; writes per-game palettes in `components/games/<id>/skins.ts`, the drawing code, and the selector + `skin` prop in each `app/games/<id>/play/page.tsx`. Never changes game logic. Persistent memory: `references/skins-registry.md`. Run it after every `/add-game`.
 
 ## Tooling
 
@@ -94,7 +95,7 @@ A new game appears in `/games`, `/games/[id]` and `/hall-of-fame` just by insert
 
 ### Adding a game
 
-Run `/add-game`. Reference implementation: Asteroids (`specs/05`, `specs/06`). Source games to port live in `references/started-games/`; UI mockups in `references/templates/`; extra assets in `references/source-assets/`.
+Run `/add-game`, then the `skin-designer` agent so the new game gets its `classic`/`neon`/`retro` skins. Reference implementation: Asteroids (`specs/05`, `specs/06`). Source games to port live in `references/started-games/`; UI mockups in `references/templates/`; extra assets in `references/source-assets/`.
 
 ## Specs
 
